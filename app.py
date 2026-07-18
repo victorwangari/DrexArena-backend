@@ -422,6 +422,17 @@ def format_contact_email(data):
                                 {data.get("email")}
                             </a>
                         </td>
+                        
+                    </tr>
+                    <tr>
+                        <td style="padding:12px;border-bottom:1px solid #ddd;">
+                            <strong>Phone Number</strong>
+                        </td>
+                        <td style="padding:12px;border-bottom:1px solid #ddd;">
+                            <a href="tel:{data.get('phone')}">
+                                {data.get("phone")}
+                            </a>
+                        </td>
                     </tr>
 
                 </table>
