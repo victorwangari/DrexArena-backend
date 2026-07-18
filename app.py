@@ -1,126 +1,173 @@
-# from flask import Flask, request, jsonify
-# from flask_cors import CORS
-# from dotenv import load_dotenv
-# import uuid
-# import os
-# import requests
-# import json
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
 
-import os
 import uuid
-import smtplib
+import os
+import requests
 
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
 
-# load_dotenv()
-
-# app = Flask(__name__)
-# CORS(app, resources={r"/api/*": {"origins": "*"}})
-
-# -------------------- ZOHO MAIL API CONFIG --------------------
-# ZOHO_CLIENT_ID = os.getenv("ZOHO_CLIENT_ID")
-# ZOHO_CLIENT_SECRET = os.getenv("ZOHO_CLIENT_SECRET")
-# ZOHO_REFRESH_TOKEN = os.getenv("ZOHO_REFRESH_TOKEN")
-# BUSINESS_EMAIL = "insta@instacarpetcleaners.com"
-# ZOHO_API_BASE = "https://mail.zoho.com/api/accounts"
 load_dotenv()
+
 
 app = Flask(__name__)
 
-CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-# ---------------- Gmail SMTP ----------------
-
-SMTP_HOST = os.getenv("SMTP_HOST")
-SMTP_PORT = int(os.getenv("SMTP_PORT", 587))
-SMTP_USER = os.getenv("SMTP_USER")
-SMTP_PASS = os.getenv("SMTP_PASS")
-SMTP_FROM = os.getenv("SMTP_FROM")
-
-BUSINESS_EMAIL = SMTP_USER
-
-# def get_access_token():
-#     """Fetch a short-lived access token using refresh token."""
-#     url = "https://accounts.zoho.com/oauth/v2/token"
-#     data = {
-#         "refresh_token": ZOHO_REFRESH_TOKEN,
-#         "client_id": ZOHO_CLIENT_ID,
-#         "client_secret": ZOHO_CLIENT_SECRET,
-#         "grant_type": "refresh_token"
-#     }
-#     res = requests.post(url, data=data)
-#     res.raise_for_status()
-#     token_data = res.json()
-#     return token_data.get("access_token")
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": "*"
+        }
+    }
+)
 
 
-# def get_primary_account_id(token):
-#     """Fetch the user's primary Zoho Mail account ID."""
-#     url = ZOHO_API_BASE
-#     headers = {"Authorization": f"Zoho-oauthtoken {token}"}
-#     response = requests.get(url, headers=headers)
-#     response.raise_for_status()
-#     accounts = response.json().get("data", [])
-#     if not accounts:
-#         raise Exception("No Zoho Mail accounts found.")
-#     return accounts[0].get("accountId")
+
+# ==================================================
+#              ZOHO MAIL API CONFIG
+# ==================================================
+
+ZOHO_CLIENT_ID = os.getenv("ZOHO_CLIENT_ID")
+ZOHO_CLIENT_SECRET = os.getenv("ZOHO_CLIENT_SECRET")
+ZOHO_REFRESH_TOKEN = os.getenv("ZOHO_REFRESH_TOKEN")
+ZOHO_ACCOUNT_ID = os.getenv("ZOHO_ACCOUNT_ID")
 
 
-# def send_email_via_zoho(to_email, subject, content):
-#     """Send email using Zoho Mail API."""
-#     token = get_access_token()
-#     account_id = get_primary_account_id(token)
+BUSINESS_EMAIL = "info@drexsportsarena.com"
 
-#     url = f"{ZOHO_API_BASE}/{account_id}/messages"
-#     headers = {
-#         "Authorization": f"Zoho-oauthtoken {token}",
-#         "Content-Type": "application/json"
-#     }
 
-#     data = {
-#         "fromAddress": BUSINESS_EMAIL,
-#         "toAddress": to_email,
-#         "subject": subject,
-#         "mailFormat": "html",
-#         "content": content
-#     }
 
-#     response = requests.post(url, headers=headers, data=json.dumps(data))
-#     if response.status_code != 200:
-#         print("Zoho Mail API error:", response.text)
-#     return response.json()
+ZOHO_TOKEN_URL = "https://accounts.zoho.com/oauth/v2/token"
 
-def send_email(to_email, subject, html_content):
-    """
-    Send HTML email using Gmail SMTP.
-    """
+ZOHO_MAIL_URL = (
+    f"https://mail.zoho.com/api/accounts/"
+    f"{ZOHO_ACCOUNT_ID}/messages"
+)
+
+
+
+# ==================================================
+#             GENERATE ACCESS TOKEN
+# ==================================================
+
+def get_access_token():
+
+    data = {
+
+        "refresh_token": ZOHO_REFRESH_TOKEN,
+
+        "client_id": ZOHO_CLIENT_ID,
+
+        "client_secret": ZOHO_CLIENT_SECRET,
+
+        "grant_type": "refresh_token"
+
+    }
+
+
+    response = requests.post(
+        ZOHO_TOKEN_URL,
+        data=data
+    )
+
+
+    response.raise_for_status()
+
+
+    return response.json()["access_token"]
+
+
+
+
+
+# ==================================================
+#              SEND EMAIL USING ZOHO
+# ==================================================
+
+def send_email(to_email, subject, content):
 
     try:
-        msg = MIMEMultipart("alternative")
 
-        msg["Subject"] = subject
-        msg["From"] = SMTP_FROM
-        msg["To"] = to_email
+        token = get_access_token()
 
-        msg.attach(MIMEText(html_content, "html"))
 
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
-            server.starttls()
-            server.login(SMTP_USER, SMTP_PASS)
-            server.sendmail(
-                SMTP_FROM,
-                to_email,
-                msg.as_string()
+
+        headers = {
+
+            "Authorization":
+            f"Zoho-oauthtoken {token}",
+
+            "Content-Type":
+            "application/json"
+
+        }
+
+
+
+        payload = {
+
+            "fromAddress":
+            BUSINESS_EMAIL,
+
+
+            "toAddress":
+            to_email,
+
+
+            "subject":
+            subject,
+
+
+            "mailFormat":
+            "html",
+
+
+            "content":
+            content
+
+        }
+
+
+
+        response = requests.post(
+
+            ZOHO_MAIL_URL,
+
+            headers=headers,
+
+            json=payload
+
+        )
+
+
+
+        if response.status_code != 200:
+
+            print(
+                "Zoho API Error:",
+                response.text
             )
+
+            return False
+
+
+
+        print(
+            "Email sent:",
+            response.json()
+        )
+
 
         return True
 
-    except Exception as e:
-        print("Email Error:", e)
+    except Exception as error:
+
+        print(
+            "Email Error:",
+            error
+        )
+
         return False
 # ----------------------- Booking Functions -----------------------
 
