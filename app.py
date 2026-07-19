@@ -52,30 +52,29 @@ ZOHO_MAIL_URL = (
 # ==================================================
 
 def get_access_token():
-
     data = {
-
         "refresh_token": ZOHO_REFRESH_TOKEN,
-
         "client_id": ZOHO_CLIENT_ID,
-
         "client_secret": ZOHO_CLIENT_SECRET,
-
         "grant_type": "refresh_token"
-
     }
-
 
     response = requests.post(
         ZOHO_TOKEN_URL,
         data=data
     )
 
+    print("===== ZOHO TOKEN RESPONSE =====")
+    print(response.status_code)
+    print(response.text)
+    print("===============================")
 
-    response.raise_for_status()
+    result = response.json()
 
+    if "access_token" not in result:
+        raise Exception(f"Zoho Token Error: {result}")
 
-    return response.json()["access_token"]
+    return result["access_token"]
 
 
 
