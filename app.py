@@ -229,10 +229,7 @@ def format_booking_email(data, booking_id):
                         <td style="padding:10px; border-bottom:1px solid #ddd;">{data.get("date")}</td>
                     </tr>
 
-                    <tr>
-                        <td style="padding:10px; border-bottom:1px solid #ddd;"><strong>Time</strong></td>
-                        <td style="padding:10px; border-bottom:1px solid #ddd;">{data.get("time")}</td>
-                    </tr>
+                    
 
                     <tr>
                         <td style="padding:10px; border-bottom:1px solid #ddd;"><strong>Participants</strong></td>
